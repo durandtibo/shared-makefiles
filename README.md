@@ -181,11 +181,12 @@ ACTIONS_LINT_PATH = .
 `make git-delete-branches` runs `git branch -D` on every local branch except `GIT_MAIN_BRANCH`.
 Unmerged work is lost. The checked-out branch cannot be deleted by git, so it is skipped with a warning.
 
-Entries of worktrees whose directory no longer exists are pruned first. A branch checked out in another
-worktree is skipped with a warning that gives the worktree path. With `GIT_REMOVE_WORKTREES=1`, the
-worktree is removed, **including its git-ignored files**, and the branch is deleted. git refuses to remove
-the main worktree, a locked worktree, or one with modified or untracked files. Make sure that nothing
-else (an editor, a coding agent) is still using the worktrees.
+Entries of worktrees whose directory no longer exists are pruned first. A branch checked out in
+another worktree is skipped with a warning that gives the worktree path. With
+`GIT_REMOVE_WORKTREES=1`, the worktree is removed, **including its git-ignored files**, and the
+branch is deleted. git refuses to remove the main worktree, a locked worktree, or one with modified
+or untracked files. Make sure that nothing else (an editor, a coding agent) is still using the
+worktrees.
 
 Optional variables (set before `include`, or on the command line):
 
