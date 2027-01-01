@@ -33,4 +33,35 @@ git checkout -q -b dev
 out="$(make git-delete-branches GIT_MAIN_BRANCH=main 2>&1)" || fail "should not fail on the current branch"
 grep -q "could not delete dev" <<<"$out" || fail "current branch should be reported"
 [ "$(git branch --format='%(refname:short)' | sort | tr '\n' ' ')" = "dev main " ] || fail "dev and main should remain"
+
+# A branch whose worktree directory is gone is pruned, then deleted.
+git checkout -q main
+git worktree add -q -b feat/stale "$work/stale"
+mv "$work/stale" "$work/moved"
+make git-delete-branches >/dev/null 2>&1 || fail "should succeed with a stale worktree"
+[ "$(git branch --format='%(refname:short)')" = "main" ] || fail "stale worktree branch should be deleted"
+
+# A branch checked out in a worktree is kept, and the worktree path is reported.
+git worktree add -q -b feat/wt "$work/a worktree"
+out="$(make git-delete-branches 2>&1)" || fail "should not fail on a worktree branch"
+grep -q "could not delete feat/wt: checked out in worktree .*a worktree" <<<"$out" || fail "worktree should be reported"
+grep -q "1 could not be deleted" <<<"$out" || fail "failure should be counted"
+[ -d "$work/a worktree" ] || fail "worktree should be kept by default"
+
+# GIT_REMOVE_WORKTREES=1 keeps a worktree with untracked files.
+touch "$work/a worktree/untracked"
+make git-delete-branches GIT_REMOVE_WORKTREES=1 >/dev/null 2>&1 || fail "should not fail on a dirty worktree"
+[ -f "$work/a worktree/untracked" ] || fail "dirty worktree should be kept"
+git rev-parse -q --verify feat/wt >/dev/null || fail "branch of a dirty worktree should be kept"
+
+# GIT_REMOVE_WORKTREES=1 never removes the worktree that make runs in.
+mv "$work/a worktree/untracked" "$work/untracked"
+make -C "$work/a worktree" -f "$work/Makefile" git-delete-branches GIT_REMOVE_WORKTREES=1 >/dev/null 2>&1 ||
+	fail "should not fail from a linked worktree"
+[ -d "$work/a worktree" ] || fail "current worktree should be kept"
+
+# GIT_REMOVE_WORKTREES=1 removes a clean worktree and deletes its branch.
+make git-delete-branches GIT_REMOVE_WORKTREES=1 >/dev/null 2>&1 || fail "should remove a clean worktree"
+[ ! -e "$work/a worktree" ] || fail "clean worktree should be removed"
+[ "$(git branch --format='%(refname:short)')" = "main" ] || fail "only main should remain"
 echo "PASS"
