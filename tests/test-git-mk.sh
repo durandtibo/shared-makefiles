@@ -24,13 +24,15 @@ include $repo_root/git.mk
 MK
 
 # Checked out on main: every other branch is deleted, main (and similar names) is kept only if exact.
-make git-delete-branches >/dev/null 2>&1 || fail "target should succeed"
+out="$(make git-delete-branches 2>&1)" || fail "target should succeed"
+grep -q "3 deleted" <<<"$out" || fail "should report 3 deleted branches"
 [ "$(git branch --format='%(refname:short)')" = "main" ] || fail "only main should remain"
 
 # Custom main branch; the checked-out branch is skipped with a warning.
 git branch feat/c
 git checkout -q -b dev
 out="$(make git-delete-branches GIT_MAIN_BRANCH=main 2>&1)" || fail "should not fail on the current branch"
+grep -q "1 deleted" <<<"$out" || fail "should report 1 deleted branch"
 grep -q "could not delete dev" <<<"$out" || fail "current branch should be reported"
 [ "$(git branch --format='%(refname:short)' | sort | tr '\n' ' ')" = "dev main " ] || fail "dev and main should remain"
 echo "PASS"

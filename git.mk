@@ -14,9 +14,13 @@ GIT_MAIN_BRANCH ?= main
 git-delete-branches: ## Delete all local branches except GIT_MAIN_BRANCH (default: main)
 	@echo "🧹 Deleting all local branches except $(GIT_MAIN_BRANCH)..."
 	@git branch --format='%(refname:short)' | grep -vx -e '$(GIT_MAIN_BRANCH)' -e '(.*)' | \
-	while IFS= read -r branch; do \
-		git branch -D "$$branch" || echo "⚠️ Warning: could not delete $$branch"; \
-	done; \
-	echo "✅ Local branches cleaned up"
+	{ \
+		deleted=0; \
+		while IFS= read -r branch; do \
+			if git branch -D "$$branch"; then deleted=$$((deleted + 1)); \
+			else echo "⚠️ Warning: could not delete $$branch"; fi; \
+			done; \
+		echo "✅ Local branches cleaned up: $$deleted deleted"; \
+	}
 
 endif
