@@ -179,7 +179,8 @@ ACTIONS_LINT_PATH = .
 ### `git.mk`
 
 `make git-delete-branches` runs `git branch -D` on every local branch except `GIT_MAIN_BRANCH`.
-Unmerged work is lost. The checked-out branch cannot be deleted by git, so it is skipped with a warning. The target prints the number of deleted branches at the end.
+Unmerged work is lost. The checked-out branch cannot be deleted by git, so it is skipped with a warning.
+The target prints the number of deleted branches at the end.
 
 Optional variables (set before `include`):
 
