@@ -21,7 +21,7 @@ git-delete-branches: ## Delete all local branches except GIT_MAIN_BRANCH (defaul
 	@git worktree prune
 	@current="$$(git rev-parse --show-toplevel 2>/dev/null)"; \
 	git for-each-ref --format='%(refname:lstrip=2)%09%(worktreepath)' refs/heads | { \
-		failed=0; \
+		failed=0; deleted=0; \
 		while IFS="$$(printf '\t')" read -r branch worktree; do \
 			[ "$$branch" = '$(GIT_MAIN_BRANCH)' ] && continue; \
 			if [ '$(GIT_REMOVE_WORKTREES)' = '1' ] && [ -n "$$worktree" ] && [ "$$worktree" != "$$current" ]; then \
@@ -32,13 +32,14 @@ git-delete-branches: ## Delete all local branches except GIT_MAIN_BRANCH (defaul
 				echo "   Remove it with: git worktree remove '$$worktree' (or set GIT_REMOVE_WORKTREES=1)"; \
 				failed=$$((failed + 1)); \
 			else \
-				git branch -D "$$branch" || { echo "⚠️ Warning: could not delete $$branch"; failed=$$((failed + 1)); }; \
-			fi; \
+				if git branch -D "$$branch"; then deleted=$$((deleted + 1)); \
+				else echo "⚠️ Warning: could not delete $$branch"; failed=$$((failed + 1)); fi; \
+				fi; \
 		done; \
 		if [ "$$failed" -eq 0 ]; then \
-			echo "✅ Local branches cleaned up"; \
+			echo "✅ Local branches cleaned up: $$deleted deleted"; \
 		else \
-			echo "⚠️ Local branches cleaned up, $$failed could not be deleted"; \
+			echo "⚠️ Local branches cleaned up: $$deleted deleted, $$failed could not be deleted"; \
 		fi; \
 	}
 
